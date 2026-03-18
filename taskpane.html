@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocTools Pro v2</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400&display=swap');
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0f0f11;--surface:#1a1a1f;--surface2:#222228;
+      --border:rgba(255,255,255,0.08);--border-hover:rgba(255,255,255,0.15);
+      --text:#f0eef8;--muted:#8884a0;
+      --accent:#7c6af7;--accent-dim:rgba(124,106,247,0.15);
+      --green:#3ecf8e;--green-dim:rgba(62,207,142,0.12);
+      --amber:#f5a623;--amber-dim:rgba(245,166,35,0.12);
+      --red:#f25f5c;--red-dim:rgba(242,95,92,0.12);
+      --blue:#56b4ff;--blue-dim:rgba(86,180,255,0.12);
+      --radius:10px;--radius-sm:6px;
+    }
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+    .header{padding:12px 16px 8px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+    .header-title{font-size:15px;font-weight:600;letter-spacing:-.2px}
+    .header-sub{font-size:11px;color:var(--muted);margin-top:1px}
+    .header-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px;box-shadow:0 0 6px var(--green)}
+    .version-badge{font-size:10px;font-weight:600;padding:3px 7px;background:var(--accent-dim);color:var(--accent);border-radius:99px;border:1px solid rgba(124,106,247,0.3)}
+    .tabs{display:flex;padding:8px 12px 0;gap:2px;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{padding:5px 9px;border-radius:var(--radius-sm) var(--radius-sm) 0 0;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:none;transition:all .15s;background:transparent;user-select:none;white-space:nowrap}
+    .tab:hover{color:var(--text)}
+    .tab.active{color:var(--accent);background:var(--surface);border-color:var(--border);border-bottom-color:var(--surface);margin-bottom:-1px}
+    .content{flex:1;overflow-y:auto;padding:14px 16px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+    .panel{display:none}.panel.active{display:block}
+    .section{margin-bottom:14px}
+    .section-label{font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+    .action-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);cursor:pointer;text-align:left;transition:all .15s;margin-bottom:6px;font-family:'DM Sans',sans-serif;font-size:13px}
+    .action-btn:hover{background:var(--surface2);border-color:var(--border-hover);transform:translateY(-1px)}
+    .action-btn:active{transform:translateY(0)}
+    .btn-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+    .btn-icon.green{background:var(--green-dim)}.btn-icon.blue{background:var(--blue-dim)}.btn-icon.amber{background:var(--amber-dim)}.btn-icon.red{background:var(--red-dim)}.btn-icon.accent{background:var(--accent-dim)}
+    .btn-text{flex:1}.btn-name{font-weight:500;font-size:13px}.btn-desc{font-size:11px;color:var(--muted);margin-top:1px}.btn-arrow{color:var(--muted);font-size:12px}
+    .field{margin-bottom:10px}
+    .field label{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-bottom:5px}
+    .field input,.field select,.field textarea{width:100%;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;transition:border-color .15s}
+    .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+    .field select option{background:var(--surface2)}
+    .field textarea{resize:vertical;min-height:60px}
+    .primary-btn{width:100%;padding:9px 14px;background:var(--accent);border:none;border-radius:var(--radius-sm);color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .15s,transform .1s;margin-top:4px}
+    .primary-btn:hover{opacity:.9}.primary-btn:active{transform:scale(.99)}.primary-btn:disabled{opacity:.4;cursor:not-allowed}
+    .secondary-btn{width:100%;padding:8px 14px;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;margin-top:4px}
+    .secondary-btn:hover{border-color:var(--border-hover);background:var(--surface)}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+    .stat-value{font-size:20px;font-weight:600;color:var(--text);font-family:'DM Mono',monospace}
+    .stat-label{font-size:10px;color:var(--muted);margin-top:2px}
+    .toast-area{padding:0 16px 10px;flex-shrink:0}
+    .toast{display:none;padding:9px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;animation:fadein .2s ease}
+    .toast.show{display:block}
+    .toast.success{background:var(--green-dim);color:var(--green);border:1px solid rgba(62,207,142,.25)}
+    .toast.error{background:var(--red-dim);color:var(--red);border:1px solid rgba(242,95,92,.25)}
+    .toast.info{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(124,106,247,.25)}
+    .toast.loading{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,166,35,.25)}
+    @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+    .divider{height:1px;background:var(--border);margin:12px 0}
+    .style-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .style-pill{padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;text-align:center;transition:all .15s}
+    .style-pill:hover{border-color:var(--accent);color:var(--accent)}
+    .slider-row{display:flex;align-items:center;gap:10px}
+    .slider-row span{font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);min-width:28px;text-align:right}
+    input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+
+    /* RAPPORT */
+    .template-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+    .template-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px;cursor:pointer;text-align:center;transition:all .15s}
+    .template-card:hover{border-color:var(--accent);background:var(--surface2)}
+    .template-card.selected{border-color:var(--accent);background:var(--accent-dim)}
+    .template-icon{font-size:22px;margin-bottom:4px}
+    .template-name{font-size:11px;font-weight:500;color:var(--text)}
+    .template-desc{font-size:10px;color:var(--muted);margin-top:2px}
+    .tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+    .tag{padding:3px 8px;border-radius:99px;font-size:10px;font-weight:500;background:var(--surface2);color:var(--muted);border:1px solid var(--border);cursor:pointer;transition:all .12s}
+    .tag:hover{color:var(--accent);border-color:rgba(124,106,247,.4)}
+
+    /* CORRECTEUR */
+    .error-list{display:flex;flex-direction:column;gap:6px}
+    .error-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;border-left:3px solid var(--red)}
+    .error-item.warning{border-left-color:var(--amber)}
+    .error-item.style-tip{border-left-color:var(--blue)}
+    .error-word{font-weight:600;color:var(--red);font-size:13px}
+    .error-item.warning .error-word{color:var(--amber)}
+    .error-item.style-tip .error-word{color:var(--blue)}
+    .error-suggestion{font-size:11px;color:var(--muted);margin-top:3px}
+    .error-sugg-word{color:var(--green);font-weight:500;cursor:pointer;text-decoration:underline}
+    .error-count-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;margin-left:6px}
+    .badge-red{background:var(--red-dim);color:var(--red)}
+    .badge-amber{background:var(--amber-dim);color:var(--amber)}
+    .badge-blue{background:var(--blue-dim);color:var(--blue)}
+    .no-errors{text-align:center;padding:20px 0;color:var(--green);font-size:13px;font-weight:500}
+    .no-errors-icon{font-size:28px;margin-bottom:8px}
+    .two-btn-row{display:flex;gap:8px;margin-bottom:10px}
+    .two-btn-row .primary-btn,.two-btn-row .secondary-btn{margin-top:0;flex:1}
+
+    /* AI output */
+    .ai-output{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;font-size:12px;color:var(--text);line-height:1.6;min-height:80px;white-space:pre-wrap;word-break:break-word}
+    .ai-output.placeholder{color:var(--muted);font-style:italic}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+    .typing-cursor::after{content:'▋';color:var(--accent);animation:blink 1s step-end infinite}
+
+    /* IMAGES */
+    .search-bar{display:flex;gap:6px;margin-bottom:10px}
+    .search-bar input{flex:1;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none}
+    .search-bar input:focus{border-color:var(--accent)}
+    .search-bar button{padding:8px 12px;background:var(--accent);border:none;border-radius:var(--radius-sm);color:#fff;font-size:13px;cursor:pointer}
+    .img-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+    .img-thumb{aspect-ratio:4/3;border-radius:var(--radius-sm);overflow:hidden;cursor:pointer;position:relative;border:2px solid transparent;transition:border-color .15s}
+    .img-thumb:hover{border-color:var(--accent)}
+    .img-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .insert-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;font-size:11px;color:#fff;font-weight:500}
+    .img-thumb:hover .insert-overlay{opacity:1}
+    .source-tabs{display:flex;gap:6px;margin-bottom:10px}
+    .source-tab{padding:4px 10px;border-radius:99px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--muted);background:transparent;transition:all .15s}
+    .source-tab.active{background:var(--accent-dim);color:var(--accent);border-color:rgba(124,106,247,.4)}
+    .img-loading{text-align:center;padding:20px 0;color:var(--muted);font-size:12px}
+    .img-attr{font-size:10px;color:var(--muted);text-align:center;margin-top:4px}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">DocTools Pro</div>
+    <div class="header-sub"><span class="header-dot"></span>Add-in Word actif</div>
+  </div>
+  <span class="version-badge">v2.0</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('rapport',this)">📋 Rapport</div>
+  <div class="tab" onclick="switchTab('correcteur',this)">🔍 Correcteur</div>
+  <div class="tab" onclick="switchTab('images',this)">🖼️ Images</div>
+  <div class="tab" onclick="switchTab('export',this)">📤 Export</div>
+  <div class="tab" onclick="switchTab('edit',this)">✂️ Édition</div>
+  <div class="tab" onclick="switchTab('stats',this)">📊 Stats</div>
+  <div class="tab" onclick="switchTab('style',this)">🎨 Style</div>
+</div>
+
+<div class="content">
+
+  <!-- RAPPORT -->
+  <div class="panel active" id="panel-rapport">
+    <div class="section">
+      <div class="section-label">Choisir un modèle</div>
+      <div class="template-grid">
+        <div class="template-card selected" id="tpl-technique" onclick="selectTemplate('technique')">
+          <div class="template-icon">⚙️</div>
+          <div class="template-name">Rapport technique</div>
+          <div class="template-desc">Intro, méthode, résultats</div>
+        </div>
+        <div class="template-card" id="tpl-cr" onclick="selectTemplate('cr')">
+          <div class="template-icon">📝</div>
+          <div class="template-name">Compte-rendu</div>
+          <div class="template-desc">CR de réunion ou de TP</div>
+        </div>
+        <div class="template-card" id="tpl-spec" onclick="selectTemplate('spec')">
+          <div class="template-icon">📐</div>
+          <div class="template-name">Cahier des charges</div>
+          <div class="template-desc">Contexte, besoins, contraintes</div>
+        </div>
+        <div class="template-card" id="tpl-robot" onclick="selectTemplate('robot')">
+          <div class="template-icon">🤖</div>
+          <div class="template-name">Rapport robotique</div>
+          <div class="template-desc">Adapté projet RP1/RP2</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-label">Informations</div>
+      <div class="field"><label>Titre du document</label><input type="text" id="rpt-title" placeholder="Ex: Navigation autonome sans GPS — RP2" /></div>
+      <div class="field"><label>Auteur(s)</label><input type="text" id="rpt-author" placeholder="Ex: Aikou, …" /></div>
+      <div class="field"><label>Date</label><input type="text" id="rpt-date" placeholder="Ex: Mars 2026" /></div>
+      <div class="field"><label>Contexte / description</label><textarea id="rpt-context" placeholder="Ex: Conception d'un aspirateur robot autonome sans GPS pour le projet RP2…"></textarea></div>
+      <div class="field"><label>Ton</label>
+        <select id="rpt-tone">
+          <option value="technique">Technique / académique</option>
+          <option value="pro">Professionnel</option>
+          <option value="simple">Simple et clair</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-label">Sections (cliquer pour désactiver)</div>
+      <div class="tags" id="section-tags"></div>
+      <button class="primary-btn" id="btn-gen-plan" onclick="generatePlan()">✨ Générer le plan avec l'IA</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-label">Plan généré</div>
+      <div class="ai-output placeholder" id="plan-output">Le plan apparaîtra ici après génération…</div>
+      <button class="primary-btn" id="btn-insert-plan" onclick="insertPlanInDoc()" style="display:none;margin-top:8px">📄 Insérer dans le document</button>
+    </div>
+  </div>
+
+  <!-- CORRECTEUR DYSLEXIE -->
+  <div class="panel" id="panel-correcteur">
+    <div class="section">
+      <div class="section-label">Correction orthographique & grammaticale</div>
+      <div class="two-btn-row">
+        <button class="primary-btn" onclick="checkSelection()">🔍 Sélection</button>
+        <button class="secondary-btn" onclick="checkFullDoc()">Tout le doc</button>
+      </div>
+      <div id="check-results">
+        <div class="img-loading">Sélectionnez du texte puis cliquez sur « Sélection »,<br>ou analysez tout le document.</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="section-label">Reformuler un passage (dyslexie-friendly)</div>
+      <div class="field"><label>Texte à reformuler</label>
+        <textarea id="rewrite-input" placeholder="Collez votre texte ici…" style="min-height:70px"></textarea>
+      </div>
+      <div class="field"><label>Objectif</label>
+        <select id="rewrite-goal">
+          <option value="simplify">Simplifier (phrases courtes, mots simples)</option>
+          <option value="formal">Rendre plus formel</option>
+          <option value="shorter">Raccourcir</option>
+          <option value="expand">Développer et enrichir</option>
+        </select>
+      </div>
+      <button class="primary-btn" onclick="rewriteText()">✨ Reformuler avec l'IA</button>
+      <div class="ai-output placeholder" id="rewrite-output" style="margin-top:10px">La reformulation apparaîtra ici…</div>
+      <button class="secondary-btn" id="btn-insert-rewrite" onclick="insertRewriteInDoc()" style="display:none;margin-top:6px">Insérer dans le document</button>
+    </div>
+  </div>
+
+  <!-- IMAGES -->
+  <div class="panel" id="panel-images">
+    <div class="section">
+      <div class="section-label">Source d'images</div>
+      <div class="source-tabs">
+        <div class="source-tab active" id="src-pexels" onclick="switchImgSource('pexels')">Pexels</div>
+        <div class="source-tab" id="src-unsplash" onclick="switchImgSource('unsplash')">Unsplash</div>
+        <div class="source-tab" id="src-icons" onclick="switchImgSource('icons')">Icônes</div>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="img-search" placeholder="robot, engineering, bureau…" onkeydown="if(event.key==='Enter')searchImages()" />
+        <button onclick="searchImages()">🔍</button>
+      </div>
+      <div class="tags">
+        <span class="tag" onclick="quickSearch('robot')">robot</span>
+        <span class="tag" onclick="quickSearch('technology')">technologie</span>
+        <span class="tag" onclick="quickSearch('engineering')">ingénierie</span>
+        <span class="tag" onclick="quickSearch('circuit board')">circuit</span>
+        <span class="tag" onclick="quickSearch('meeting')">réunion</span>
+        <span class="tag" onclick="quickSearch('office')">bureau</span>
+        <span class="tag" onclick="quickSearch('nature')">nature</span>
+        <span class="tag" onclick="quickSearch('architecture')">architecture</span>
+      </div>
+    </div>
+    <div id="img-results"><div class="img-loading">Recherchez une image à insérer.</div></div>
+    <div class="img-attr" id="img-attr"></div>
+    <div style="margin-top:8px;padding:8px 10px;background:var(--amber-dim);border:1px solid rgba(245,166,35,.3);border-radius:var(--radius-sm);font-size:11px;color:var(--amber)">
+      ⚠️ Configurez vos clés API Pexels / Unsplash dans le code (voir README).
+    </div>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="panel" id="panel-export">
+    <div class="section">
+      <div class="section-label">Conversion rapide</div>
+      <button class="action-btn" onclick="exportPDF()">
+        <div class="btn-icon red">📄</div>
+        <div class="btn-text"><div class="btn-name">Exporter en PDF</div><div class="btn-desc">Guide vers Fichier › Exporter</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+      <button class="action-btn" onclick="exportTXT()">
+        <div class="btn-icon blue">📝</div>
+        <div class="btn-text"><div class="btn-name">Exporter en TXT</div><div class="btn-desc">Texte brut sans mise en forme</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+      <button class="action-btn" onclick="exportHTML()">
+        <div class="btn-icon amber">🌐</div>
+        <div class="btn-text"><div class="btn-name">Exporter en HTML</div><div class="btn-desc">Page web avec mise en forme</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+      <button class="action-btn" onclick="copyToClipboard()">
+        <div class="btn-icon accent">📋</div>
+        <div class="btn-text"><div class="btn-name">Copier le texte</div><div class="btn-desc">Tout dans le presse-papier</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-label">Options PDF</div>
+      <div class="field"><label>Orientation</label>
+        <select id="pdfOrientation"><option>Portrait</option><option>Paysage</option></select>
+      </div>
+      <div class="field"><label>Qualité images</label>
+        <div class="slider-row">
+          <input type="range" min="10" max="100" value="80" oninput="document.getElementById('qualVal').textContent=this.value+'%'">
+          <span id="qualVal">80%</span>
+        </div>
+      </div>
+      <button class="primary-btn" onclick="exportPDF()">Générer le PDF</button>
+    </div>
+  </div>
+
+  <!-- EDITION -->
+  <div class="panel" id="panel-edit">
+    <div class="section">
+      <div class="section-label">Gestion des pages</div>
+      <button class="action-btn" onclick="addBlankPage()">
+        <div class="btn-icon green">➕</div>
+        <div class="btn-text"><div class="btn-name">Ajouter une page vierge</div><div class="btn-desc">Insère après la position actuelle</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+      <button class="action-btn" onclick="addPageBreak()">
+        <div class="btn-icon blue">⏎</div>
+        <div class="btn-text"><div class="btn-name">Insérer un saut de page</div><div class="btn-desc">Au curseur actuel</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-label">Rechercher & Remplacer</div>
+      <div class="field"><label>Rechercher</label><input type="text" id="searchText" placeholder="Texte à chercher…" /></div>
+      <div class="field"><label>Remplacer par</label><input type="text" id="replaceText" placeholder="Nouveau texte…" /></div>
+      <button class="primary-btn" onclick="findAndReplace()">Remplacer tout</button>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-label">Nettoyage</div>
+      <button class="action-btn" onclick="removeExtraSpaces()">
+        <div class="btn-icon accent">✂️</div>
+        <div class="btn-text"><div class="btn-name">Supprimer espaces doubles</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+      <button class="action-btn" onclick="removeEmptyLines()">
+        <div class="btn-icon accent">🧹</div>
+        <div class="btn-text"><div class="btn-name">Supprimer lignes vides</div></div>
+        <span class="btn-arrow">›</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="panel" id="panel-stats">
+    <div class="section">
+      <div class="section-label">Statistiques du document</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="stat-words">—</div><div class="stat-label">Mots</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-chars">—</div><div class="stat-label">Caractères</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-para">—</div><div class="stat-label">Paragraphes</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-time">—</div><div class="stat-label">Lecture (min)</div></div>
+      </div>
+      <button class="primary-btn" onclick="analyzeDoc()">Analyser le document</button>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-label">Aperçu du contenu</div>
+      <div id="preview-box" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;font-size:12px;color:var(--muted);min-height:60px;line-height:1.6">Cliquez sur « Analyser ».</div>
+    </div>
+  </div>
+
+  <!-- STYLE -->
+  <div class="panel" id="panel-style">
+    <div class="section">
+      <div class="section-label">Styles de titre</div>
+      <div class="style-grid">
+        <button class="style-pill" onclick="applyStyle('Heading 1')">Titre 1</button>
+        <button class="style-pill" onclick="applyStyle('Heading 2')">Titre 2</button>
+        <button class="style-pill" onclick="applyStyle('Heading 3')">Titre 3</button>
+        <button class="style-pill" onclick="applyStyle('Normal')">Normal</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-label">Mise en forme</div>
+      <div class="style-grid">
+        <button class="style-pill" onclick="formatBold()"><b>Gras</b></button>
+        <button class="style-pill" onclick="formatItalic()"><i>Italique</i></button>
+        <button class="style-pill" onclick="formatUnderline()"><u>Souligné</u></button>
+        <button class="style-pill" onclick="formatHighlight()">🟡 Surligné</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-label">Alignement</div>
+      <div class="style-grid">
+        <button class="style-pill" onclick="alignText('Left')">◀ Gauche</button>
+        <button class="style-pill" onclick="alignText('Centered')">▬ Centre</button>
+        <button class="style-pill" onclick="alignText('Right')">▶ Droite</button>
+        <button class="style-pill" onclick="alignText('Justified')">≡ Justifié</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-label">Taille de police</div>
+      <div class="slider-row">
+        <input type="range" min="8" max="72" value="12" id="fontSize" oninput="document.getElementById('fontSizeVal').textContent=this.value+'pt';setFontSize(this.value)">
+        <span id="fontSizeVal">12pt</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-area"><div class="toast" id="toast"></div></div>
+
+<script>
+// ── INIT ──
+Office.onReady(info => {
+  if (info.host === Office.HostType.Word) {
+    showToast('DocTools Pro v2 chargé !', 'success', 2500);
+    initTemplateTags();
+  }
+});
+
+let toastTimer;
+function showToast(msg, type='info', duration=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  if (duration > 0) toastTimer = setTimeout(() => t.className='toast', duration);
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+// ── RAPPORT ──
+const TEMPLATES = {
+  technique: {
+    sections: ['Page de garde','Résumé exécutif','Introduction','État de l\'art','Méthodologie','Conception','Résultats','Analyse','Conclusion','Bibliographie','Annexes'],
+    prompt: (i) => `Tu es un assistant de rédaction technique. Génère un plan structuré en français pour un rapport technique intitulé "${i.title}" par ${i.author} (${i.date}). Contexte : ${i.context}. Ton : ${i.tone}. Sections : ${i.sections}. Pour chaque section, donne le titre et 2-3 sous-points clés. Réponds en français, style professionnel.`
+  },
+  cr: {
+    sections: ['En-tête','Participants','Ordre du jour','Résumé des échanges','Décisions prises','Actions à mener','Prochaine réunion'],
+    prompt: (i) => `Génère un plan de compte-rendu en français intitulé "${i.title}" par ${i.author} (${i.date}). Contexte : ${i.context}. Sections : ${i.sections}. Pour chaque section, indique les éléments à renseigner. Style : professionnel.`
+  },
+  spec: {
+    sections: ['Présentation du projet','Contexte et enjeux','Objectifs','Périmètre','Besoins fonctionnels','Contraintes techniques','Planning','Livrables'],
+    prompt: (i) => `Génère un plan de cahier des charges en français intitulé "${i.title}" par ${i.author} (${i.date}). Contexte : ${i.context}. Sections : ${i.sections}. Pour chaque section, propose 2-3 questions ou points à couvrir. Style professionnel.`
+  },
+  robot: {
+    sections: ['Page de garde','Résumé','Introduction','Analyse du cahier des charges','Architecture système','Navigation autonome','Algorithmes de contrôle','Tests & validation','Conclusion','Bibliographie'],
+    prompt: (i) => `Tu es expert en robotique et systèmes embarqués. Génère un plan de rapport de projet robotique en français intitulé "${i.title}" par ${i.author} (${i.date}). Contexte : ${i.context} (robot aspirateur navigation autonome sans GPS). Sections : ${i.sections}. Pour chaque section, donne le titre et 3 sous-points techniques précis. Style académique/technique.`
+  }
+};
+
+let currentTemplate = 'technique';
+let generatedPlan = '';
+let selectedSections = new Set();
+
+function selectTemplate(key) {
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('tpl-' + key).classList.add('selected');
+  currentTemplate = key;
+  initTemplateTags();
+}
+
+function initTemplateTags() {
+  const tpl = TEMPLATES[currentTemplate];
+  const container = document.getElementById('section-tags');
+  container.innerHTML = '';
+  selectedSections = new Set(tpl.sections);
+  tpl.sections.forEach(s => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = s;
+    tag.style.cssText = 'background:var(--accent-dim);color:var(--accent);border-color:rgba(124,106,247,.4)';
+    tag.onclick = () => {
+      if (selectedSections.has(s)) { selectedSections.delete(s); tag.style.cssText = ''; }
+      else { selectedSections.add(s); tag.style.cssText = 'background:var(--accent-dim);color:var(--accent);border-color:rgba(124,106,247,.4)'; }
+    };
+    container.appendChild(tag);
+  });
+}
+
+async function generatePlan() {
+  const title = document.getElementById('rpt-title').value.trim() || 'Sans titre';
+  const author = document.getElementById('rpt-author').value.trim() || 'Auteur';
+  const date = document.getElementById('rpt-date').value.trim() || new Date().toLocaleDateString('fr');
+  const context = document.getElementById('rpt-context').value.trim() || 'Projet technique';
+  const tone = document.getElementById('rpt-tone').value;
+  const sections = [...selectedSections].join(', ');
+  if (!sections) { showToast('Sélectionnez au moins une section', 'error'); return; }
+
+  const prompt = TEMPLATES[currentTemplate].prompt({ title, author, date, context, tone, sections });
+  const outputEl = document.getElementById('plan-output');
+  outputEl.className = 'ai-output typing-cursor';
+  outputEl.textContent = '';
+  generatedPlan = '';
+  document.getElementById('btn-insert-plan').style.display = 'none';
+  document.getElementById('btn-gen-plan').disabled = true;
+  showToast('Génération du plan…', 'loading', 0);
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, stream: true, messages: [{ role: 'user', content: prompt }] })
+    });
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const d = line.slice(6);
+        if (d === '[DONE]') continue;
+        try { const j = JSON.parse(d); if (j.type==='content_block_delta'&&j.delta?.text) { generatedPlan+=j.delta.text; outputEl.textContent=generatedPlan; } } catch(_) {}
+      }
+    }
+    outputEl.className = 'ai-output';
+    document.getElementById('btn-insert-plan').style.display = 'block';
+    document.getElementById('btn-gen-plan').disabled = false;
+    showToast('✓ Plan généré !', 'success');
+  } catch(e) {
+    outputEl.className = 'ai-output placeholder';
+    outputEl.textContent = 'Erreur de connexion API.';
+    document.getElementById('btn-gen-plan').disabled = false;
+    showToast('Erreur API', 'error');
+  }
+}
+
+async function insertPlanInDoc() {
+  if (!generatedPlan) return;
+  showToast('Insertion…', 'loading', 0);
+  try {
+    await Word.run(async context => {
+      const body = context.document.body;
+      const title = document.getElementById('rpt-title').value.trim() || 'Document';
+      const author = document.getElementById('rpt-author').value.trim();
+      const date = document.getElementById('rpt-date').value.trim();
+      body.insertParagraph(title, Word.InsertLocation.start).style = 'Heading 1';
+      if (author||date) body.insertParagraph((author||'') + (date ? ' — '+date : ''), Word.InsertLocation.start).style = 'Normal';
+      generatedPlan.split('\n').forEach(line => {
+        const l = line.trim(); if (!l) return;
+        if (/^#{1,3}\s/.test(l)) {
+          const lvl = (l.match(/^#+/)||[''])[0].length;
+          const txt = l.replace(/^#+\s*/,'');
+          body.insertParagraph(txt, Word.InsertLocation.end).style = lvl===1?'Heading 1':lvl===2?'Heading 2':'Heading 3';
+        } else if (/^[-•]\s/.test(l)||/^\d+\.\s/.test(l)) {
+          body.insertParagraph(l.replace(/^[-•\d\.]\s*/,''), Word.InsertLocation.end).style = 'List Paragraph';
+        } else {
+          body.insertParagraph(l, Word.InsertLocation.end).style = 'Normal';
+        }
+      });
+      await context.sync();
+      showToast('✓ Plan inséré dans le document !', 'success');
+    });
+  } catch(e) { showToast('Erreur insertion', 'error'); }
+}
+
+// ── CORRECTEUR ──
+async function checkSelection() {
+  showToast('Lecture de la sélection…', 'loading', 0);
+  try {
+    let text = '';
+    await Word.run(async context => {
+      const sel = context.document.getSelection();
+      sel.load('text'); await context.sync();
+      text = sel.text.trim();
+    });
+    if (!text) { showToast('Sélectionnez du texte d\'abord', 'error'); return; }
+    await runSpellCheck(text);
+  } catch(e) { showToast('Erreur lecture', 'error'); }
+}
+
+async function checkFullDoc() {
+  showToast('Lecture du document…', 'loading', 0);
+  try {
+    let text = '';
+    await Word.run(async context => {
+      context.document.body.load('text'); await context.sync();
+      text = context.document.body.text.trim();
+    });
+    if (!text) { showToast('Document vide', 'error'); return; }
+    await runSpellCheck(text.substring(0, 2000));
+  } catch(e) { showToast('Erreur', 'error'); }
+}
+
+async function runSpellCheck(text) {
+  document.getElementById('check-results').innerHTML = '<div class="img-loading">Analyse IA en cours…</div>';
+  const prompt = `Tu es un correcteur orthographique et grammatical expert en français, conçu pour aider les personnes dyslexiques. Analyse ce texte et détecte :
+1. Fautes d'orthographe (type: "error")
+2. Erreurs grammaticales (type: "warning")
+3. Tournures complexes ou confuses (type: "style-tip")
+
+Réponds UNIQUEMENT en JSON valide sans balises markdown :
+{"errors": [{"word": "mot_erroné", "type": "error", "suggestion": "correction", "reason": "explication courte en français"}]}
+
+Si aucune erreur : {"errors": []}
+
+Texte :
+"""${text}"""`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await resp.json();
+    const raw = data.content.map(i => i.text||'').join('').replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(raw);
+    renderCheckResults(parsed.errors || []);
+    showToast('✓ Analyse terminée', 'success');
+  } catch(e) {
+    document.getElementById('check-results').innerHTML = '<div class="img-loading" style="color:var(--red)">Erreur lors de l\'analyse.</div>';
+    showToast('Erreur API correcteur', 'error');
+  }
+}
+
+function renderCheckResults(errors) {
+  const el = document.getElementById('check-results');
+  if (!errors.length) {
+    el.innerHTML = '<div class="no-errors"><div class="no-errors-icon">✅</div>Aucune faute détectée !<br><span style="font-size:11px;color:var(--muted)">Le texte semble correct.</span></div>';
+    return;
+  }
+  const errs = errors.filter(e => e.type==='error');
+  const warns = errors.filter(e => e.type==='warning');
+  const tips = errors.filter(e => e.type==='style-tip');
+  let html = '<div style="margin-bottom:8px;font-size:12px;color:var(--muted)">';
+  if (errs.length) html += `<span class="error-count-badge badge-red">${errs.length} faute(s)</span>`;
+  if (warns.length) html += `<span class="error-count-badge badge-amber">${warns.length} gram.</span>`;
+  if (tips.length) html += `<span class="error-count-badge badge-blue">${tips.length} conseil(s)</span>`;
+  html += '</div><div class="error-list">';
+  errors.forEach(err => {
+    html += `<div class="error-item ${err.type}">
+      <div class="error-word">${escHtml(err.word)}</div>
+      <div class="error-suggestion">${err.reason ? escHtml(err.reason)+'<br>' : ''}${err.suggestion ? `→ <span class="error-sugg-word" onclick="replaceWord('${escHtml(err.word)}','${escHtml(err.suggestion)}')">${escHtml(err.suggestion)}</span> (cliquer pour corriger)` : ''}</div>
+    </div>`;
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+async function replaceWord(from, to) {
+  showToast(`Correction en cours…`, 'loading', 0);
+  try {
+    await Word.run(async context => {
+      const results = context.document.body.search(from, { matchCase: false });
+      results.load('items'); await context.sync();
+      results.items.forEach(r => r.insertText(to, Word.InsertLocation.replace));
+      await context.sync();
+      showToast(`✓ "${from}" → "${to}"`, 'success');
+    });
+  } catch(e) { showToast('Erreur correction', 'error'); }
+}
+
+let rewrittenText = '';
+async function rewriteText() {
+  const input = document.getElementById('rewrite-input').value.trim();
+  const goal = document.getElementById('rewrite-goal').value;
+  if (!input) { showToast('Entrez un texte', 'error'); return; }
+  const goals = {
+    simplify: 'Simplifie ce texte en français pour une personne dyslexique : phrases courtes, mots simples, structure claire. Garde le même sens. Ne garde que le texte simplifié.',
+    formal: 'Reformule ce texte en français de façon plus formelle et professionnelle. Ne garde que le texte reformulé.',
+    shorter: 'Raccourcis ce texte en français tout en gardant les informations essentielles. Ne garde que le texte raccourci.',
+    expand: 'Développe et enrichis ce texte en français avec plus de détails. Ne garde que le texte développé.'
+  };
+  const outputEl = document.getElementById('rewrite-output');
+  outputEl.className = 'ai-output typing-cursor';
+  outputEl.textContent = '';
+  rewrittenText = '';
+  document.getElementById('btn-insert-rewrite').style.display = 'none';
+  showToast('Reformulation…', 'loading', 0);
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, stream: true, messages: [{ role: 'user', content: `${goals[goal]}\n\nTexte :\n${input}` }] })
+    });
+    const reader = resp.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    while (true) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const d = line.slice(6); if (d==='[DONE]') continue;
+        try { const j=JSON.parse(d); if(j.type==='content_block_delta'&&j.delta?.text){rewrittenText+=j.delta.text;outputEl.textContent=rewrittenText;} } catch(_){}
+      }
+    }
+    outputEl.className = 'ai-output';
+    document.getElementById('btn-insert-rewrite').style.display = 'block';
+    showToast('✓ Texte reformulé', 'success');
+  } catch(e) { outputEl.className='ai-output placeholder'; outputEl.textContent='Erreur API.'; showToast('Erreur','error'); }
+}
+
+async function insertRewriteInDoc() {
+  if (!rewrittenText) return;
+  try {
+    await Word.run(async context => {
+      context.document.getSelection().insertText(rewrittenText, Word.InsertLocation.replace);
+      await context.sync(); showToast('✓ Texte inséré', 'success');
+    });
+  } catch(e) { showToast('Erreur insertion', 'error'); }
+}
+
+// ── IMAGES ──
+let imgSource = 'pexels';
+const PEXELS_KEY = 'VOTRE_CLE_PEXELS_ICI';
+const UNSPLASH_KEY = 'VOTRE_CLE_UNSPLASH_ICI';
+
+function switchImgSource(src) {
+  imgSource = src;
+  document.querySelectorAll('.source-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('src-' + src).classList.add('active');
+  document.getElementById('img-results').innerHTML = '<div class="img-loading">Lancez une recherche.</div>';
+  document.getElementById('img-attr').textContent = '';
+}
+
+function quickSearch(q) { document.getElementById('img-search').value = q; searchImages(); }
+
+async function searchImages() {
+  const q = document.getElementById('img-search').value.trim();
+  if (!q) { showToast('Entrez un terme', 'error'); return; }
+  document.getElementById('img-results').innerHTML = '<div class="img-loading">Recherche…</div>';
+  showToast('Recherche d\'images…', 'loading', 0);
+  if (imgSource === 'icons') { renderIconResults(q); return; }
+  if (imgSource === 'unsplash') await searchUnsplash(q);
+  else await searchPexels(q);
+}
+
+async function searchPexels(q) {
+  if (PEXELS_KEY === 'VOTRE_CLE_PEXELS_ICI') {
+    document.getElementById('img-results').innerHTML = '<div class="img-loading" style="color:var(--amber)">⚠️ Clé Pexels non configurée.<br>Obtenez-la sur pexels.com/api</div>';
+    showToast('Clé Pexels manquante', 'error'); return;
+  }
+  try {
+    const resp = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=8`, { headers: { Authorization: PEXELS_KEY } });
+    const data = await resp.json();
+    if (!data.photos?.length) { document.getElementById('img-results').innerHTML = '<div class="img-loading">Aucun résultat.</div>'; showToast('Aucune image', 'info'); return; }
+    renderImageGrid(data.photos.map(p => ({ thumb: p.src.medium, full: p.src.large, author: p.photographer, source: 'Pexels' })));
+    document.getElementById('img-attr').textContent = 'Photos Pexels — libres de droits';
+    showToast(`✓ ${data.photos.length} photos`, 'success');
+  } catch(e) { document.getElementById('img-results').innerHTML = '<div class="img-loading" style="color:var(--red)">Erreur réseau.</div>'; showToast('Erreur Pexels', 'error'); }
+}
+
+async function searchUnsplash(q) {
+  if (UNSPLASH_KEY === 'VOTRE_CLE_UNSPLASH_ICI') {
+    document.getElementById('img-results').innerHTML = '<div class="img-loading" style="color:var(--amber)">⚠️ Clé Unsplash non configurée.<br>Obtenez-la sur unsplash.com/developers</div>';
+    showToast('Clé Unsplash manquante', 'error'); return;
+  }
+  try {
+    const resp = await fetch(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(q)}&per_page=8&client_id=${UNSPLASH_KEY}`);
+    const data = await resp.json();
+    if (!data.results?.length) { document.getElementById('img-results').innerHTML = '<div class="img-loading">Aucun résultat.</div>'; return; }
+    renderImageGrid(data.results.map(p => ({ thumb: p.urls.small, full: p.urls.regular, author: p.user.name, source: 'Unsplash' })));
+    document.getElementById('img-attr').textContent = 'Photos Unsplash — libres de droits';
+    showToast(`✓ ${data.results.length} photos`, 'success');
+  } catch(e) { document.getElementById('img-results').innerHTML = '<div class="img-loading" style="color:var(--red)">Erreur réseau.</div>'; showToast('Erreur Unsplash', 'error'); }
+}
+
+function renderIconResults(q) {
+  const sets = {
+    robot:['🤖','🦾','⚙️','🔩','🛠️','💡','🔬','🏗️'],
+    engineering:['⚙️','🔧','🔩','🛠️','📐','📏','💡','🔌'],
+    technology:['💻','📱','🖥️','⌨️','📡','🔋','💾','🖱️'],
+    meeting:['📅','👥','💬','📋','✅','🗓️','🤝','📊'],
+    diagram:['📊','📈','📉','🗺️','🗂️','📌','🔗','📐'],
+    default:['📄','✏️','📁','🔍','💡','⭐','✅','📌']
+  };
+  const icons = sets[q.toLowerCase()] || sets.default;
+  let html = '<div class="img-grid">';
+  icons.forEach(icon => {
+    html += `<div class="img-thumb" onclick="insertIconInDoc('${icon}')" style="display:flex;align-items:center;justify-content:center;font-size:36px;background:var(--surface);min-height:80px">${icon}<div class="insert-overlay">Insérer</div></div>`;
+  });
+  html += '</div>';
+  document.getElementById('img-results').innerHTML = html;
+  document.getElementById('img-attr').textContent = 'Emoji universels';
+  showToast('Icônes affichées', 'success');
+}
+
+function renderImageGrid(images) {
+  let html = '<div class="img-grid">';
+  images.forEach((img, i) => {
+    html += `<div class="img-thumb" onclick="insertImageInDoc('${img.full}','${escHtml(img.author)}','${img.source}')"><img src="${img.thumb}" alt="Image ${i+1}" loading="lazy"/><div class="insert-overlay">Insérer</div></div>`;
+  });
+  html += '</div>';
+  document.getElementById('img-results').innerHTML = html;
+}
+
+async function insertImageInDoc(url, author, source) {
+  showToast('Insertion de l\'image…', 'loading', 0);
+  try {
+    const resp = await fetch(url);
+    const blob = await resp.blob();
+    const base64 = await new Promise((res, rej) => {
+      const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(blob);
+    });
+    await Word.run(async context => {
+      context.document.getSelection().insertInlinePictureFromBase64(base64, Word.InsertLocation.after);
+      await context.sync();
+      showToast(`✓ Image insérée (${source} / ${author})`, 'success');
+    });
+  } catch(e) { showToast('Erreur insertion image', 'error'); }
+}
+
+async function insertIconInDoc(icon) {
+  try {
+    await Word.run(async context => {
+      context.document.getSelection().insertText(icon, Word.InsertLocation.after);
+      await context.sync(); showToast(`✓ Icône insérée`, 'success');
+    });
+  } catch(e) { showToast('Erreur', 'error'); }
+}
+
+// ── EXPORT ──
+async function exportPDF() { showToast('💡 Word : Fichier › Exporter › Créer un PDF/XPS', 'info'); }
+
+async function exportTXT() {
+  try {
+    await Word.run(async context => {
+      context.document.body.load('text'); await context.sync();
+      downloadFile(context.document.body.text, getDocName()+'.txt', 'text/plain');
+      showToast('✓ Exporté en TXT', 'success');
+    });
+  } catch(e) { showToast('Erreur', 'error'); }
+}
+
+async function exportHTML() {
+  try {
+    await Word.run(async context => {
+      const body = context.document.body; const paras = body.paragraphs;
+      body.load('text'); paras.load('text,style'); await context.sync();
+      let html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Document</title><style>body{font-family:Georgia,serif;max-width:800px;margin:2rem auto;line-height:1.7;color:#222}</style></head><body>\n';
+      paras.items.forEach(p => {
+        const t = escHtml(p.text); const s = p.style||'';
+        if (s.includes('Heading 1')) html+=`<h1>${t}</h1>\n`;
+        else if (s.includes('Heading 2')) html+=`<h2>${t}</h2>\n`;
+        else if (s.includes('Heading 3')) html+=`<h3>${t}</h3>\n`;
+        else if (t.trim()) html+=`<p>${t}</p>\n`;
+      });
+      html += '</body></html>';
+      downloadFile(html, getDocName()+'.html', 'text/html');
+      showToast('✓ Exporté en HTML', 'success');
+    });
+  } catch(e) { showToast('Erreur', 'error'); }
+}
+
+async function copyToClipboard() {
+  try {
+    await Word.run(async context => {
+      context.document.body.load('text'); await context.sync();
+      await navigator.clipboard.writeText(context.document.body.text);
+      showToast('✓ Texte copié', 'success');
+    });
+  } catch(e) { showToast('Erreur', 'error'); }
+}
+
+// ── EDITION ──
+async function addBlankPage() {
+  try { await Word.run(async c => { const r=c.document.getSelection(); r.insertBreak(Word.BreakType.page,Word.InsertLocation.after); r.insertBreak(Word.BreakType.page,Word.InsertLocation.after); await c.sync(); showToast('✓ Page vierge ajoutée','success'); }); } catch(e) { showToast('Erreur','error'); }
+}
+async function addPageBreak() {
+  try { await Word.run(async c => { c.document.getSelection().insertBreak(Word.BreakType.page,Word.InsertLocation.after); await c.sync(); showToast('✓ Saut de page','success'); }); } catch(e) { showToast('Erreur','error'); }
+}
+async function findAndReplace() {
+  const s=document.getElementById('searchText').value.trim(); const r=document.getElementById('replaceText').value;
+  if (!s) { showToast('Entrez un texte','error'); return; }
+  try { await Word.run(async context => { const res=context.document.body.search(s,{matchCase:false}); res.load('items'); await context.sync(); res.items.forEach(x=>x.insertText(r,Word.InsertLocation.replace)); await context.sync(); showToast(`✓ ${res.items.length} remplacement(s)`,'success'); }); } catch(e) { showToast('Erreur','error'); }
+}
+async function removeExtraSpaces() {
+  try { await Word.run(async c => { const f=c.document.body.search('  ',{matchCase:false}); f.load('items'); await c.sync(); const n=f.items.length; f.items.forEach(r=>r.insertText(' ',Word.InsertLocation.replace)); await c.sync(); showToast(`✓ ${n} espace(s) supprimé(s)`,'success'); }); } catch(e) { showToast('Erreur','error'); }
+}
+async function removeEmptyLines() {
+  try { await Word.run(async c => { const p=c.document.body.paragraphs; p.load('items,text'); await c.sync(); let n=0; p.items.forEach(x=>{if(!x.text.trim()){x.delete();n++;}}); await c.sync(); showToast(`✓ ${n} ligne(s) vide(s) supprimée(s)`,'success'); }); } catch(e) { showToast('Erreur','error'); }
+}
+
+// ── STATS ──
+async function analyzeDoc() {
+  try { await Word.run(async context => { const body=context.document.body; const paras=body.paragraphs; body.load('text'); paras.load('items'); await context.sync(); const text=body.text; const words=text.trim()?text.trim().split(/\s+/).length:0; document.getElementById('stat-words').textContent=words.toLocaleString('fr'); document.getElementById('stat-chars').textContent=text.length.toLocaleString('fr'); document.getElementById('stat-para').textContent=paras.items.length; document.getElementById('stat-time').textContent=Math.max(1,Math.ceil(words/200)); document.getElementById('preview-box').textContent=text.substring(0,200)+(text.length>200?'…':''); showToast('✓ Analyse terminée','success'); }); } catch(e) { showToast('Erreur','error'); }
+}
+
+// ── STYLE ──
+async function applyStyle(s) {
+  try { await Word.run(async c => { const r=c.document.getSelection(); const p=r.paragraphs; p.load('items'); await c.sync(); p.items.forEach(x=>x.style=s); await c.sync(); showToast(`✓ Style "${s}"`, 'success'); }); } catch(e) { showToast('Sélectionnez du texte','error'); }
+}
+async function formatBold() { try { await Word.run(async c=>{const s=c.document.getSelection();s.load('font');await c.sync();s.font.bold=!s.font.bold;await c.sync();showToast('✓ Gras','success');}); } catch(e){} }
+async function formatItalic() { try { await Word.run(async c=>{const s=c.document.getSelection();s.load('font');await c.sync();s.font.italic=!s.font.italic;await c.sync();showToast('✓ Italique','success');}); } catch(e){} }
+async function formatUnderline() { try { await Word.run(async c=>{c.document.getSelection().font.underline=Word.UnderlineType.single;await c.sync();showToast('✓ Souligné','success');}); } catch(e){} }
+async function formatHighlight() { try { await Word.run(async c=>{c.document.getSelection().font.highlightColor='Yellow';await c.sync();showToast('✓ Surligné','success');}); } catch(e){} }
+async function alignText(a) { try { await Word.run(async c=>{const r=c.document.getSelection();const p=r.paragraphs;p.load('items');await c.sync();p.items.forEach(x=>x.alignment=a);await c.sync();showToast('✓ Alignement','success');}); } catch(e){} }
+async function setFontSize(size) { try { await Word.run(async c=>{c.document.getSelection().font.size=parseInt(size);await c.sync();}); } catch(_){} }
+
+// ── UTILS ──
+function downloadFile(content, filename, mime) {
+  const blob=new Blob([content],{type:mime}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+}
+function getDocName() { try{return Office.context.document.url.split('/').pop().replace(/\.docx?$/i,'')||'document';}catch(_){return 'document';} }
+function escHtml(str) { return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+</script>
+</body>
+</html>
